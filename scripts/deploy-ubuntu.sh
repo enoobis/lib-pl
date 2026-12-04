@@ -26,7 +26,7 @@ if ! command -v node >/dev/null 2>&1 || [ "$(node -p 'process.versions.node.spli
 fi
 
 echo "[deploy] frontend build..."
-sudo -u "$APP_USER" bash -c "cd '$REPO/frontend' && npm ci && npm run build"
+sudo -u "$APP_USER" bash -c "cd '$REPO/frontend' && npm ci && NODE_OPTIONS=--max-old-space-size=900 npm run build"
 
 echo "[deploy] python env..."
 sudo -u "$APP_USER" bash -c "python3 -m venv '$REPO/.venv' && '$REPO/.venv/bin/pip' install -q -r '$REPO/backend/requirements.txt'"

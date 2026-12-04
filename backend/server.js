@@ -373,8 +373,15 @@ const proxyDjangoRequest = async (request, response, url) => {
 
   const targetPath = url.pathname === '/django-api' ? '/api/' : `/api${url.pathname.slice('/django-api'.length)}`
   const targetUrl = new URL(`${targetPath}${url.search}`, DJANGO_API_ORIGIN)
-  const requestBody =
-    request.method === 'GET' || request.method === 'HEAD' ? undefined : request
+  /** buffer the whole body: piping a node stream into fetch breaks multipart uploads */
+  let requestBody
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    const chunks = []
+    for await (const chunk of request) {
+      chunks.push(chunk)
+    }
+    requestBody = Buffer.concat(chunks)
+  }
 
   let proxiedResponse
   try {
@@ -382,7 +389,6 @@ const proxyDjangoRequest = async (request, response, url) => {
       method: request.method,
       headers: buildForwardHeaders(request.headers),
       body: requestBody,
-      ...(requestBody ? { duplex: 'half' } : {}),
     })
   } catch (error) {
     sendJson(response, 502, {
