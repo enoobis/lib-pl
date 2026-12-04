@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# runtime data: users, passwords, uploads
+backend/data.json
+backend/db.sqlite3
+backend/media/
+backend/file-cache/
