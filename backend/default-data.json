@@ -5,7 +5,7 @@
       "firstName": "Айжан",
       "lastName": "Токтобаева",
       "name": "Айжан Токтобаева",
-      "email": "teacher@libhub.dev",
+      "login": "teacher",
       "password": "",
       "role": "teacher",
       "bio": "Преподаватель и куратор фонда учебных материалов."
@@ -15,7 +15,7 @@
       "firstName": "Айдана",
       "lastName": "Нурбекова",
       "name": "Айдана Нурбекова",
-      "email": "student@libhub.dev",
+      "login": "student",
       "password": "",
       "role": "student",
       "bio": "Студентка, которая использует LibHub как личную электронную библиотеку."

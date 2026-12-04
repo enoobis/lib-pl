@@ -189,9 +189,7 @@ export const api = {
   buildUrl,
   buildDjangoUrl,
 
-  developerLogin: (password) => request('/dev-auth/login', { method: 'POST', body: { password } }),
-  login: (email, password, role) =>
-    request('/auth/login', { method: 'POST', body: { email, password, role } }),
+  login: (login, password) => request('/auth/login', { method: 'POST', body: { login, password } }),
   register: (body) => request('/auth/register', { method: 'POST', body }),
   getSession: (token) => request('/auth/session', { token }),
   logout: (token) => request('/auth/logout', { method: 'POST', token }),

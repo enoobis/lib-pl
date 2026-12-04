@@ -4,7 +4,6 @@ import Upload from './components/Upload.jsx'
 import { useLibrary } from './hooks/useLibrary.js'
 import UserLayout from './layouts/UserLayout.jsx'
 import AdminPage from './pages/AdminPage.jsx'
-import DeveloperLoginPage from './pages/DeveloperLoginPage.jsx'
 import DeveloperPage from './pages/DeveloperPage.jsx'
 import ForbiddenPage from './pages/ForbiddenPage.jsx'
 import FavoritesPage from './pages/FavoritesPage.jsx'
@@ -18,9 +17,7 @@ import { LibraryProvider } from './store/LibraryContext.jsx'
 import { getAppTheme } from './styles/theme.js'
 import './App.css'
 
-const ADMIN_LOGIN_ROUTE = '/admin'
 const ADMIN_PANEL_ROUTE = '/admin/panel'
-const LEGACY_DEV_LOGIN_ROUTE = '/__dev/libhub-access'
 const LEGACY_DEV_ROUTE = '/__dev/libhub-admin'
 
 const FullscreenLoader = () => (
@@ -58,7 +55,7 @@ const TeacherOnly = ({ children }) => {
   }
 
   if (!currentUser) {
-    return <Navigate to="/ladmin" replace />
+    return <Navigate to="/login" replace />
   }
 
   if (currentUser.role !== 'teacher') {
@@ -76,7 +73,7 @@ const DeveloperOnly = ({ children }) => {
   }
 
   if (!currentUser) {
-    return <Navigate to={ADMIN_LOGIN_ROUTE} replace />
+    return <Navigate to="/login" replace />
   }
 
   if (currentUser.role !== 'developer') {
@@ -86,7 +83,7 @@ const DeveloperOnly = ({ children }) => {
   return children
 }
 
-const AuthRoute = ({ allowedRole }) => {
+const AuthRoute = () => {
   const { currentUser, isBootstrapping } = useLibrary()
 
   if (isBootstrapping) {
@@ -97,25 +94,7 @@ const AuthRoute = ({ allowedRole }) => {
     return <Navigate to={getDefaultPath(currentUser)} replace />
   }
 
-  return <LoginPage allowedRole={allowedRole} />
-}
-
-const DeveloperAuthRoute = () => {
-  const { currentUser, isBootstrapping } = useLibrary()
-
-  if (isBootstrapping) {
-    return <FullscreenLoader />
-  }
-
-  if (currentUser?.role === 'developer') {
-    return <Navigate to={ADMIN_PANEL_ROUTE} replace />
-  }
-
-  if (currentUser) {
-    return <Navigate to={getDefaultPath(currentUser)} replace />
-  }
-
-  return <DeveloperLoginPage />
+  return <LoginPage />
 }
 
 const AppRoutes = () => {
@@ -124,8 +103,6 @@ const AppRoutes = () => {
   return (
     <ConfigProvider theme={getAppTheme(uiTheme)}>
       <Routes>
-        <Route path={ADMIN_LOGIN_ROUTE} element={<DeveloperAuthRoute />} />
-        <Route path={LEGACY_DEV_LOGIN_ROUTE} element={<DeveloperAuthRoute />} />
         <Route
           path={ADMIN_PANEL_ROUTE}
           element={
@@ -142,8 +119,9 @@ const AppRoutes = () => {
             </DeveloperOnly>
           }
         />
-        <Route path="/login" element={<AuthRoute allowedRole="student" />} />
-        <Route path="/ladmin" element={<AuthRoute allowedRole="teacher" />} />
+        <Route path="/login" element={<AuthRoute />} />
+        <Route path="/admin" element={<Navigate to="/login" replace />} />
+        <Route path="/ladmin" element={<Navigate to="/login" replace />} />
         <Route element={<ProtectedLayout />}>
           <Route index element={<HomePage />} />
           <Route path="/library" element={<LibraryPage />} />

@@ -10,12 +10,12 @@ const roleOptions = [
   { label: 'преподаватель', value: 'teacher' },
 ]
 
-const fullName = (item) => [item.firstName, item.lastName].filter(Boolean).join(' ') || item.email
+const fullName = (item) => [item.firstName, item.lastName].filter(Boolean).join(' ') || item.login
 
 const Person = ({ item }) => (
   <div>
     <div>{fullName(item)}</div>
-    <Typography.Text type="secondary">{item.email}</Typography.Text>
+    <Typography.Text type="secondary">{item.login}</Typography.Text>
   </div>
 )
 
@@ -87,7 +87,7 @@ const AdminPage = () => {
   }
 
   const showCredentials = (item, password) =>
-    setCredentials({ name: fullName(item), email: item.email, password })
+    setCredentials({ name: fullName(item), login: item.login, password })
 
   const approve = (item) =>
     run(async () => {
@@ -107,7 +107,7 @@ const AdminPage = () => {
       const result = await createAdminUser({
         firstName: values.firstName,
         lastName: values.lastName,
-        email: values.email,
+        login: values.login,
         role: values.role,
         password: values.password || '',
       })
@@ -137,7 +137,7 @@ const AdminPage = () => {
 
   const copyCredentials = async () => {
     try {
-      await navigator.clipboard.writeText(`${credentials.email}\n${credentials.password}`)
+      await navigator.clipboard.writeText(`${credentials.login}\n${credentials.password}`)
     } catch {
       notifyError('не удалось скопировать.')
     }
@@ -145,7 +145,7 @@ const AdminPage = () => {
 
   const query = search.trim().toLowerCase()
   const users = allUsers.filter(
-    (item) => item.role !== 'developer' && (!query || `${fullName(item)} ${item.email}`.toLowerCase().includes(query)),
+    (item) => item.role !== 'developer' && (!query || `${fullName(item)} ${item.login}`.toLowerCase().includes(query)),
   )
 
   const requestColumns = [
@@ -303,15 +303,8 @@ const AdminPage = () => {
           <Form.Item name="lastName" label="фамилия" rules={[{ required: true, message: 'введите фамилию.' }]}>
             <Input />
           </Form.Item>
-          <Form.Item
-            name="email"
-            label="email"
-            rules={[
-              { required: true, message: 'введите email.' },
-              { type: 'email', message: 'проверьте email.' },
-            ]}
-          >
-            <Input />
+          <Form.Item name="login" label="логин" rules={[{ required: true, message: 'введите логин.' }]}>
+            <Input autoComplete="off" />
           </Form.Item>
           <Form.Item name="role" label="роль">
             <Select options={roleOptions} />
@@ -334,7 +327,7 @@ const AdminPage = () => {
         {credentials ? (
           <Space direction="vertical" size={4}>
             <Typography.Text type="secondary">{credentials.name}</Typography.Text>
-            <Typography.Text>{credentials.email}</Typography.Text>
+            <Typography.Text>{credentials.login}</Typography.Text>
             <Typography.Text strong code copyable={false} style={{ fontSize: 20 }}>
               {credentials.password}
             </Typography.Text>

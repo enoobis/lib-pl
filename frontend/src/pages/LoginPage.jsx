@@ -9,29 +9,37 @@ const authModeOptions = [
   { label: 'заявка', value: 'request' },
 ]
 
-const LoginPage = ({ allowedRole = 'student' }) => {
+const getHomePath = (user) =>
+  user.role === 'developer' ? '/admin/panel' : user.role === 'teacher' ? '/teacher' : '/'
+
+const LoginPage = () => {
   const [loginForm] = Form.useForm()
   const [requestForm] = Form.useForm()
   const [authMode, setAuthMode] = useState('login')
   const [submitting, setSubmitting] = useState(false)
   const { currentUser, login, register, notifyError, notifySuccess } = useLibrary()
 
-  const isTeacherEntrance = allowedRole === 'teacher'
-  const redirectPath = currentUser?.role === 'teacher' ? '/teacher' : '/'
-
   if (currentUser) {
-    return <Navigate to={redirectPath} replace />
+    return <Navigate to={getHomePath(currentUser)} replace />
+  }
+
+  const signIn = async ({ login: loginName, password }) => {
+    setSubmitting(true)
+
+    try {
+      await login(loginName, password)
+    } catch (error) {
+      notifyError(error.message)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const sendRequest = async (values) => {
     setSubmitting(true)
 
     try {
-      const result = await register({
-        firstName: values.firstName,
-        lastName: values.lastName,
-        email: values.email,
-      })
+      const result = await register(values)
       notifySuccess(result?.message || 'заявка отправлена.')
       requestForm.resetFields()
       setAuthMode('login')
@@ -52,31 +60,18 @@ const LoginPage = ({ allowedRole = 'student' }) => {
           <Typography.Text strong>электронная библиотека</Typography.Text>
         </div>
 
-        {isTeacherEntrance ? null : (
-          <Segmented block options={authModeOptions} value={authMode} onChange={setAuthMode} />
-        )}
+        <Segmented block options={authModeOptions} value={authMode} onChange={setAuthMode} />
 
-        {isTeacherEntrance || authMode === 'login' ? (
-          <Form
-            form={loginForm}
-            layout="vertical"
-            className="auth-form"
-            onFinish={async ({ email, password }) => {
-              try {
-                await login(email, password, allowedRole)
-              } catch (error) {
-                notifyError(error.message)
-              }
-            }}
-          >
-            <Form.Item name="email" label="email" rules={[{ required: true, message: 'введите email.' }]}>
-              <Input size="large" placeholder="email" />
+        {authMode === 'login' ? (
+          <Form form={loginForm} layout="vertical" className="auth-form" onFinish={signIn}>
+            <Form.Item name="login" label="логин" rules={[{ required: true, message: 'введите логин.' }]}>
+              <Input size="large" placeholder="логин" autoComplete="username" />
             </Form.Item>
             <Form.Item name="password" label="пароль" rules={[{ required: true, message: 'введите пароль.' }]}>
-              <Input.Password size="large" placeholder="пароль" />
+              <Input.Password size="large" placeholder="пароль" autoComplete="current-password" />
             </Form.Item>
-            <Button type="primary" htmlType="submit" size="large" block>
-              {isTeacherEntrance ? 'войти в кабинет' : 'войти'}
+            <Button type="primary" htmlType="submit" size="large" block loading={submitting}>
+              войти
             </Button>
           </Form>
         ) : (
@@ -88,14 +83,14 @@ const LoginPage = ({ allowedRole = 'student' }) => {
               <Input size="large" placeholder="фамилия" />
             </Form.Item>
             <Form.Item
-              name="email"
-              label="email"
+              name="login"
+              label="логин"
               rules={[
-                { required: true, message: 'введите email.' },
-                { type: 'email', message: 'проверьте email.' },
+                { required: true, message: 'введите логин.' },
+                { pattern: /^[a-zA-Z0-9._-]{3,32}$/, message: 'латиница, цифры, от 3 символов.' },
               ]}
             >
-              <Input size="large" placeholder="email" />
+              <Input size="large" placeholder="логин" autoComplete="off" />
             </Form.Item>
             <Button type="primary" htmlType="submit" size="large" block loading={submitting}>
               отправить заявку

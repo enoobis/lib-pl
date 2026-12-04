@@ -61,7 +61,7 @@ const About = ({ stats, profile }) => {
           <div>
             <Typography.Text strong>{profile?.name || 'Пользователь'}</Typography.Text>
             <br />
-            <Typography.Text type="secondary">{profile?.email || 'reader@mail.com'}</Typography.Text>
+            <Typography.Text type="secondary">{profile?.login}</Typography.Text>
           </div>
         </div>
       </Card>

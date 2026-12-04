@@ -120,7 +120,7 @@ const DeveloperPage = () => {
         return true
       }
 
-      const haystack = `${getUserDisplayName(user)} ${user.email} ${getUserRoleLabel(user.role)}`.toLowerCase()
+      const haystack = `${getUserDisplayName(user)} ${user.login} ${getUserRoleLabel(user.role)}`.toLowerCase()
       return haystack.includes(search)
     })
   }, [roleFilter, userSearch, users])
@@ -287,7 +287,7 @@ const DeveloperPage = () => {
         <div>
           <Typography.Text strong>{getUserDisplayName(record)}</Typography.Text>
           <br />
-          <Typography.Text className="muted-copy">{record.email}</Typography.Text>
+          <Typography.Text className="muted-copy">{record.login}</Typography.Text>
           <br />
           <Typography.Text className="muted-copy">
             {record.lastActivityAt ? `Активность: ${formatDateTime(record.lastActivityAt)}` : 'Активность пока не зафиксирована'}
@@ -681,7 +681,7 @@ const DeveloperPage = () => {
               Пользователи
             </Typography.Title>
             <Typography.Text className="muted-copy">
-              Поиск по имени, email и роли внутри скрытой панели разработчика.
+              Поиск по имени, логину и роли внутри скрытой панели разработчика.
             </Typography.Text>
           </div>
           <SafetyCertificateOutlined className="section-icon" />

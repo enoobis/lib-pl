@@ -93,16 +93,8 @@ export const LibraryProvider = ({ children }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const login = async (email, password, role) => {
-    const result = await api.login(email, password, role)
-    window.localStorage.setItem(SESSION_TOKEN_KEY, result.token)
-    setSessionToken(result.token)
-    setCurrentUser(result.user)
-    await refreshShared(result.token)
-  }
-
-  const loginDeveloper = async (password) => {
-    const result = await api.developerLogin(password)
+  const login = async (loginName, password) => {
+    const result = await api.login(loginName, password)
     window.localStorage.setItem(SESSION_TOKEN_KEY, result.token)
     setSessionToken(result.token)
     setCurrentUser(result.user)
@@ -271,7 +263,6 @@ export const LibraryProvider = ({ children }) => {
     isBootstrapping,
     refreshShared,
     login,
-    loginDeveloper,
     register,
     logout,
     loadBooks,

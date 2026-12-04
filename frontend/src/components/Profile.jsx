@@ -78,7 +78,7 @@ const Profile = ({ user, stats, onOpenBook, onOpenLibrary, onOpenFavorites, onOp
                   {fullName}
                 </Typography.Title>
                 <Typography.Paragraph className="muted-copy" style={{ marginBottom: 6 }}>
-                  {user?.email}
+                  {user?.login}
                 </Typography.Paragraph>
                 <Typography.Text className="muted-copy">{getUserRoleLabel(user?.role)}</Typography.Text>
               </div>

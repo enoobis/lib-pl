@@ -38,17 +38,11 @@ const normalizeDjangoFetchUrl = (urlString) => {
 
 const sessions = new Map()
 const DEVELOPER_USER_ID = 'developer-root'
-const DEVELOPER_PASSWORD_SALT = '3880ee17ce72a6a45a7591c52d42538f'
-const DEVELOPER_PASSWORD_HASH =
-  '082ad539540e564a35d1227f772fbb47da14925019c9a5f3acfa7e8b7daecd4c34e9c458031a84e347273db9701be870bec0c79b087e5df13cb9535a39f94592'
-/** on a server set LIBHUB_ADMIN_PASSWORD, then the built-in hash above is ignored */
-const ADMIN_PASSWORD_FROM_ENV = (process.env.LIBHUB_ADMIN_PASSWORD || '').trim()
-const ADMIN_PASSWORD_SALT = ADMIN_PASSWORD_FROM_ENV
-  ? randomBytes(16).toString('hex')
-  : DEVELOPER_PASSWORD_SALT
-const ADMIN_PASSWORD_HASH = ADMIN_PASSWORD_FROM_ENV
-  ? scryptSync(ADMIN_PASSWORD_FROM_ENV, ADMIN_PASSWORD_SALT, 64)
-  : Buffer.from(DEVELOPER_PASSWORD_HASH, 'hex')
+const ADMIN_LOGIN = 'admin'
+/** test default; on a server set LIBHUB_ADMIN_PASSWORD */
+const ADMIN_PASSWORD = (process.env.LIBHUB_ADMIN_PASSWORD || '').trim() || 'qwerty123'
+const ADMIN_PASSWORD_SALT = randomBytes(16).toString('hex')
+const ADMIN_PASSWORD_HASH = scryptSync(ADMIN_PASSWORD, ADMIN_PASSWORD_SALT, 64)
 const MIN_PASSWORD_LENGTH = 6
 const MAX_PENDING_REQUESTS = 200
 const GENERATED_PASSWORD_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'
@@ -57,7 +51,7 @@ const DEVELOPER_PROFILE = {
   firstName: 'Dev',
   lastName: 'Admin',
   name: 'Dev Admin',
-  email: 'dev-admin@libhub.local',
+  login: ADMIN_LOGIN,
   role: 'developer',
   bio: 'Hidden developer control panel for LibHub.',
 }
@@ -137,7 +131,7 @@ const defaultData = {
     {
       id: 'teacher-1',
       name: 'Р С’Р в„–Р В¶Р В°Р Р… Р СћР С•Р С”РЎвЂљР С•Р В±Р В°Р ВµР Р†Р В°',
-      email: 'teacher@libhub.dev',
+      login: 'teacher',
       password: '',
       role: 'teacher',
       bio: 'Р СџРЎР‚Р ВµР С—Р С•Р Т‘Р В°Р Р†Р В°РЎвЂљР ВµР В»РЎРЉ Р С‘ Р С”РЎС“РЎР‚Р В°РЎвЂљР С•РЎР‚ РЎвЂћР С•Р Р…Р Т‘Р В° РЎС“РЎвЂЎР ВµР В±Р Р…РЎвЂ№РЎвЂ¦ Р СР В°РЎвЂљР ВµРЎР‚Р С‘Р В°Р В»Р С•Р Р†.',
@@ -145,7 +139,7 @@ const defaultData = {
     {
       id: 'student-1',
       name: 'Р С’Р в„–Р Т‘Р В°Р Р…Р В° Р СњРЎС“РЎР‚Р В±Р ВµР С”Р С•Р Р†Р В°',
-      email: 'student@libhub.dev',
+      login: 'student',
       password: '',
       role: 'student',
       bio: 'Р РЋРЎвЂљРЎС“Р Т‘Р ВµР Р…РЎвЂљР С”Р В°, Р С”Р С•РЎвЂљР С•РЎР‚Р В°РЎРЏ Р С‘РЎРѓР С—Р С•Р В»РЎРЉР В·РЎС“Р ВµРЎвЂљ Р С—Р В»Р В°РЎвЂљРЎвЂћР С•РЎР‚Р СРЎС“ Р С”Р В°Р С” Р В»Р С‘РЎвЂЎР Р…РЎС“РЎР‹ РЎРЊР В»Р ВµР С”РЎвЂљРЎР‚Р С•Р Р…Р Р…РЎС“РЎР‹ Р В±Р С‘Р В±Р В»Р С‘Р С•РЎвЂљР ВµР С”РЎС“.',
@@ -485,7 +479,11 @@ const generatePassword = (length = 10) =>
 
 const pickRole = (value) => (value === 'teacher' ? 'teacher' : 'student')
 
-const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || ''))
+const normalizeLogin = (value) => String(value || '').trim().toLowerCase()
+
+const isValidLogin = (value) => value !== ADMIN_LOGIN && /^[a-z0-9._-]{3,32}$/.test(value)
+
+const LOGIN_HINT = 'логин: от 3 до 32 символов, латиница, цифры, точка, дефис, подчеркивание.'
 
 const resolveIssuedPassword = (value) => {
   const provided = typeof value === 'string' ? value.trim() : ''
@@ -501,23 +499,23 @@ const resolveIssuedPassword = (value) => {
   return { password: provided }
 }
 
-const createManagedUser = ({ firstName, lastName, email, role, password }) =>
+const createManagedUser = ({ firstName, lastName, login, role, password }) =>
   normalizeUserRecord({
     id: `user-${randomUUID()}`,
     firstName,
     lastName,
-    email,
+    login,
     password: hashPassword(password),
     role,
     bio: role === 'teacher' ? 'Преподаватель электронной библиотеки.' : 'Студент электронной библиотеки.',
   })
 
 const normalizeRegistrationRequest = (request) => {
-  const email = String(request?.email || '').trim().toLowerCase()
+  const login = normalizeLogin(request?.login ?? request?.email)
   const firstName = String(request?.firstName || '').trim()
   const lastName = String(request?.lastName || '').trim()
 
-  if (!email || !firstName) {
+  if (!login || !firstName) {
     return null
   }
 
@@ -526,7 +524,7 @@ const normalizeRegistrationRequest = (request) => {
     firstName,
     lastName,
     name: composeUserName(firstName, lastName),
-    email,
+    login,
     status: request?.status === 'rejected' ? 'rejected' : 'pending',
     createdAt: request?.createdAt || new Date().toISOString(),
     decidedAt: request?.decidedAt || null,
@@ -595,7 +593,7 @@ const normalizeUserRecord = (user) => {
     firstName: firstName || 'Пользователь',
     lastName,
     name: composeUserName(firstName || 'Пользователь', lastName, user?.name),
-    email: user?.email?.trim()?.toLowerCase() || `user-${randomUUID()}@libhub.dev`,
+    login: normalizeLogin(user?.login ?? user?.email) || `user-${randomUUID().slice(0, 8)}`,
     password: String(user?.password || ''),
     role,
     bio: user?.bio?.trim() || '',
@@ -1105,7 +1103,7 @@ const migrateData = (data) => {
       id: 'teacher-1',
       firstName: 'Учитель',
       lastName: '',
-      email: 'teacher@libhub.dev',
+      login: 'teacher',
       password: '',
       role: 'teacher',
       bio: '',
@@ -1189,8 +1187,8 @@ const migrateData = (data) => {
   const registrationRequests = (Array.isArray(source.registrationRequests) ? source.registrationRequests : [])
     .map(normalizeRegistrationRequest)
     .filter(Boolean)
-    .filter((item, index, items) => items.findIndex((other) => other.email === item.email) === index)
-    .filter((item) => !users.some((user) => user.email === item.email))
+    .filter((item, index, items) => items.findIndex((other) => other.login === item.login) === index)
+    .filter((item) => !users.some((user) => user.login === item.login))
 
   return {
     users,
@@ -2076,41 +2074,28 @@ createServer(async (request, response) => {
       return
     }
 
-    if (pathname === '/api/dev-auth/login' && request.method === 'POST') {
-      const body = await parseBody(request)
-      const password = typeof body.password === 'string' ? body.password : ''
-
-      if (!isDeveloperPasswordValid(password)) {
-        sendJson(response, 401, { message: 'Неверный пароль разработчика.' })
-        return
-      }
-
-      const developer = getDeveloperUser()
-      const token = randomUUID()
-      sessions.set(token, {
-        userId: developer.id,
-        role: developer.role,
-        createdAt: Date.now(),
-      })
-
-      sendJson(response, 200, {
-        token,
-        user: sanitizeUser(developer),
-      })
-      return
-    }
-
     if (pathname === '/api/auth/login' && request.method === 'POST') {
       const data = await loadData()
       const body = await parseBody(request)
-      const email = body.email?.trim()?.toLowerCase()
-      const password = body.password?.trim()
-      const requestedRole =
-        body.role === 'teacher' ? 'teacher' : body.role === 'student' ? 'student' : null
+      const login = normalizeLogin(body.login)
+      const password = typeof body.password === 'string' ? body.password.trim() : ''
 
-      const user = data.users.find((item) => item.email === email)
+      if (login === ADMIN_LOGIN) {
+        if (!isDeveloperPasswordValid(password)) {
+          sendJson(response, 401, { message: 'неверный логин или пароль.' })
+          return
+        }
+
+        const developer = getDeveloperUser()
+        const token = randomUUID()
+        sessions.set(token, { userId: developer.id, role: developer.role, createdAt: Date.now() })
+        sendJson(response, 200, { token, user: sanitizeUser(developer) })
+        return
+      }
+
+      const user = data.users.find((item) => item.login === login)
       if (!user || !verifyPassword(user.password, password)) {
-        const pendingRequest = user ? null : data.registrationRequests.find((item) => item.email === email)
+        const pendingRequest = user ? null : data.registrationRequests.find((item) => item.login === login)
 
         if (pendingRequest?.status === 'pending') {
           sendJson(response, 403, { message: 'заявка еще на рассмотрении. дождитесь решения администратора.' })
@@ -2122,7 +2107,7 @@ createServer(async (request, response) => {
           return
         }
 
-        sendJson(response, 401, { message: 'Неверный email или пароль.' })
+        sendJson(response, 401, { message: 'неверный логин или пароль.' })
         return
       }
 
@@ -2131,24 +2116,9 @@ createServer(async (request, response) => {
         await saveData(data)
       }
 
-      if (requestedRole && user.role !== requestedRole) {
-        sendJson(response, 403, {
-          message: requestedRole === 'teacher' ? 'Этот вход доступен только преподавателю.' : 'Этот вход доступен только студенту.',
-        })
-        return
-      }
-
       const token = randomUUID()
-      sessions.set(token, {
-        userId: user.id,
-        role: user.role,
-        createdAt: Date.now(),
-      })
-
-      sendJson(response, 200, {
-        token,
-        user: sanitizeUser(user),
-      })
+      sessions.set(token, { userId: user.id, role: user.role, createdAt: Date.now() })
+      sendJson(response, 200, { token, user: sanitizeUser(user) })
       return
     }
 
@@ -2157,7 +2127,7 @@ createServer(async (request, response) => {
       const body = await parseBody(request)
       const firstName = body.firstName?.trim()
       const lastName = body.lastName?.trim()
-      const email = body.email?.trim()?.toLowerCase()
+      const login = normalizeLogin(body.login)
 
       if (!firstName) {
         sendJson(response, 400, { message: 'введите имя.' })
@@ -2169,19 +2139,19 @@ createServer(async (request, response) => {
         return
       }
 
-      if (!isValidEmail(email)) {
-        sendJson(response, 400, { message: 'введите корректный email.' })
+      if (!isValidLogin(login)) {
+        sendJson(response, 400, { message: LOGIN_HINT })
         return
       }
 
-      if (data.users.some((user) => user.email === email)) {
-        sendJson(response, 409, { message: 'пользователь с таким email уже существует.' })
+      if (data.users.some((user) => user.login === login)) {
+        sendJson(response, 409, { message: 'такой логин уже занят.' })
         return
       }
 
-      const existingRequest = data.registrationRequests.find((item) => item.email === email)
+      const existingRequest = data.registrationRequests.find((item) => item.login === login)
       if (existingRequest?.status === 'pending') {
-        sendJson(response, 409, { message: 'заявка с этим email уже отправлена. дождитесь решения администратора.' })
+        sendJson(response, 409, { message: 'заявка с этим логином уже отправлена. дождитесь решения администратора.' })
         return
       }
 
@@ -2191,12 +2161,12 @@ createServer(async (request, response) => {
         return
       }
 
-      data.registrationRequests = data.registrationRequests.filter((item) => item.email !== email)
+      data.registrationRequests = data.registrationRequests.filter((item) => item.login !== login)
       data.registrationRequests.unshift({
         id: `request-${randomUUID()}`,
         firstName: firstName.slice(0, 60),
         lastName: lastName.slice(0, 60),
-        email: email.slice(0, 120),
+        login,
         status: 'pending',
         createdAt: new Date().toISOString(),
         decidedAt: null,
@@ -2362,8 +2332,8 @@ createServer(async (request, response) => {
         return
       }
 
-      if (data.users.some((user) => user.email === item.email)) {
-        sendJson(response, 409, { message: 'пользователь с таким email уже существует.' })
+      if (data.users.some((user) => user.login === item.login)) {
+        sendJson(response, 409, { message: 'такой логин уже занят.' })
         return
       }
 
@@ -2376,7 +2346,7 @@ createServer(async (request, response) => {
       const user = createManagedUser({
         firstName: item.firstName,
         lastName: item.lastName,
-        email: item.email,
+        login: item.login,
         role: pickRole(body.role),
         password: issued.password,
       })
@@ -2428,20 +2398,20 @@ createServer(async (request, response) => {
       const body = await parseBody(request)
       const firstName = String(body.firstName || '').trim()
       const lastName = String(body.lastName || '').trim()
-      const email = String(body.email || '').trim().toLowerCase()
+      const login = normalizeLogin(body.login)
 
       if (!firstName) {
         sendJson(response, 400, { message: 'введите имя.' })
         return
       }
 
-      if (!isValidEmail(email)) {
-        sendJson(response, 400, { message: 'введите корректный email.' })
+      if (!isValidLogin(login)) {
+        sendJson(response, 400, { message: LOGIN_HINT })
         return
       }
 
-      if (data.users.some((user) => user.email === email)) {
-        sendJson(response, 409, { message: 'пользователь с таким email уже существует.' })
+      if (data.users.some((user) => user.login === login)) {
+        sendJson(response, 409, { message: 'такой логин уже занят.' })
         return
       }
 
@@ -2454,13 +2424,13 @@ createServer(async (request, response) => {
       const user = createManagedUser({
         firstName,
         lastName,
-        email,
+        login,
         role: pickRole(body.role),
         password: issued.password,
       })
 
       data.users.push(user)
-      data.registrationRequests = data.registrationRequests.filter((entry) => entry.email !== email)
+      data.registrationRequests = data.registrationRequests.filter((entry) => entry.login !== login)
       await saveData(data)
 
       sendJson(response, 201, { user: sanitizeUser(user), password: issued.password })

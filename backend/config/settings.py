@@ -6,7 +6,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 STORAGE_DIR = Path(os.getenv('LIBHUB_STORAGE_DIR', BASE_DIR))
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 
-SECRET_KEY = 'django-insecure-libhub-dev-key'
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-libhub-dev-key')
 DEBUG = os.getenv('DJANGO_DEBUG', 'true').lower() == 'true'
 ALLOWED_HOSTS = ['*']
 
